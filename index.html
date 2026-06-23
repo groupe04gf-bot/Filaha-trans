@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="فلاحي">
+<meta name="application-name" content="فلاحي">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="description" content="إدارة المحاصيل والمبيعات لسوق الجملة">
+<meta name="msapplication-TileColor" content="#0ea5e9">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>فلاحي - إدارة المحاصيل</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --primary: #0ea5e9;
+  --primary-dark: #0284c7;
+  --primary-light: #e0f2fe;
+  --primary-mid: #38bdf8;
+  --accent: #10b981;
+  --accent-light: #d1fae5;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --red: #ef4444;
+  --red-light: #fee2e2;
+  --purple: #8b5cf6;
+  --purple-light: #ede9fe;
+  --cyan: #06b6d4;
+  --cyan-light: #cffafe;
+  --bg: #f0f9ff;
+  --surface: #ffffff;
+  --surface2: #f8fafc;
+  --border: #e2e8f0;
+  --text1: #0f172a;
+  --text2: #475569;
+  --text3: #94a3b8;
+  --shadow-sm: 0 1px 4px rgba(14,165,233,0.08);
+  --shadow-md: 0 4px 16px rgba(14,165,233,0.12);
+  --shadow-lg: 0 8px 32px rgba(14,165,233,0.18);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --nav-h: 68px;
+  --top-h: 58px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text1);
+  direction: rtl;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════════
+   TOP BAR
+══════════════════════════════════════ */
+.topbar {
+  position: fixed;
+  top: 0; right: 0; left: 0;
+  height: var(--top-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 100;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary-dark), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.topbar-btn {
+  width: 36px; height: 36px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  color: var(--text2);
+  transition: all 0.15s;
+}
+.topbar-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+
+/* ══════════════════════════════════════
+   SCROLL AREA
+══════════════════════════════════════ */
+.scroll-area {
+  position: fixed;
+  top: var(--top-h);
+  bottom: var(--nav-h);
+  left: 0; right: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page-content {
+  padding: 16px 14px 10px;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+/* ══════════════════════════════════════
+   BOTTOM NAV
+══════════════════════════════════════ */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  border-top: 2.5px solid transparent;
+  padding-top: 2px;
+}
+
+.nav-item .nav-icon {
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.18s ease;
+}
+
+.nav-item .nav-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  transition: color 0.18s;
+}
+
+.nav-item.active {
+  border-top-color: var(--primary);
+}
+
+.nav-item.active .nav-icon {
+  transform: translateY(-2px);
+}
+
+.nav-item.active .nav-label {
+  color: var(--primary);
+}
+
+/* ══════════════════════════════════════
+   PAGES
+══════════════════════════════════════ */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ══════════════════════════════════════
+   STAT CARDS
+══════════════════════════════════════ */
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-icon {
+  width: 44px; height: 44px;
+  border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.stat-card.blue .stat-icon { background: var(--primary-light); }
+.stat-card.green .stat-icon { background: var(--accent-light); }
+.stat-card.amber .stat-icon { background: var(--amber-light); }
+.stat-card.red .stat-icon { background: var(--red-light); }
+.stat-card.purple .stat-icon { background: var(--purple-light); }
+.stat-card.cyan .stat-icon { background: var(--cyan-light); }
+
+.stat-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text1);
+  line-height: 1.1;
+}
+
+.stat-lbl {
+  font-size: 11px;
+  color: var(--text3);
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+/* ══════════════════════════════════════
+   SECTION TITLE
+══════════════════════════════════════ */
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  margin-top: 18px;
+}
+
+.sec-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text1);
+}
+
+/* ══════════════════════════════════════
+   CARD
+══════════════════════════════════════ */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.card-hd {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-bd { padding: 14px 16px; }
+
+/* ══════════════════════════════════════
+   FORM
+══════════════════════════════════════ */
+.form-group { margin-bottom: 12px; }
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-bottom: 5px;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  padding: 11px 13px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'Cairo', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text1);
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  direction: rtl;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-input:focus, .form-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(14,165,233,0.15);
+}
+
+.form-input::placeholder { color: var(--text3); font-weight: 400; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* ══════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════ */
+.btn {
+  padding: 11px 18px;
+  border-radius: var(--r-md);
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; box-shadow: 0 3px 10px rgba(14,165,233,0.3); }
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-accent { background: linear-gradient(135deg, var(--accent), #059669); color: white; box-shadow: 0 3px 10px rgba(16,185,129,0.3); }
+
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1.5px solid var(--border); }
+.btn-ghost:active { background: var(--primary-light); }
+
+.btn-danger { background: var(--red-light); color: var(--red); border: 1px solid #fecaca; }
+
+.btn-amber { background: var(--amber-light); color: var(--amber); border: 1px solid #fde68a; }
+
+.btn-sm { padding: 7px 12px; font-size: 12px; border-radius: var(--r-sm); }
+.btn-full { width: 100%; }
+
+/* ══════════════════════════════════════
+   STEP BLOCK (trip form)
+══════════════════════════════════════ */
+.step-block {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.step-head {
+  padding: 13px 16px;
+  background: linear-gradient(90deg, var(--primary-light), var(--surface));
+  border-bottom: 1px solid #bae6fd;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.step-title { font-size: 14px; font-weight: 700; color: var(--text1); }
+.step-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.step-body { padding: 14px 16px; }
+
+/* ══════════════════════════════════════
+   PRODUCT BLOCK
+══════════════════════════════════════ */
+.prod-block {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 13px;
+  margin-bottom: 10px;
+}
+
+.prod-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+
+.prod-tag {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  padding: 5px 13px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ══════════════════════════════════════
+   SALE ROW  — the key fix: larger inputs, readable numbers
+══════════════════════════════════════ */
+.sale-row {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 10px 8px;
+  margin-bottom: 8px;
+}
+
+.sale-row-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sale-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text3);
+  margin-bottom: 4px;
+}
+
+.sale-input {
+  width: 100%;
+  padding: 10px 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text1);
+  background: var(--surface);
+  text-align: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sale-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(14,165,233,0.15);
+}
+
+.sale-input::placeholder { color: #cbd5e1; font-weight: 400; font-size: 14px; }
+
+.sale-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: linear-gradient(90deg, var(--primary-light), #f0fdf4);
+  border-radius: var(--r-sm);
+  border: 1px solid #bae6fd;
+}
+
+.sale-result-label { font-size: 12px; color: var(--text2); font-weight: 600; }
+.sale-result-val { font-size: 17px; font-weight: 800; color: var(--primary-dark); }
+
+/* ══════════════════════════════════════
+   SUMMARY BOX
+══════════════════════════════════════ */
+.summary-box {
+  background: linear-gradient(135deg, var(--primary-dark), #075985);
+  border-radius: var(--r-xl);
+  padding: 18px 16px;
+  color: white;
+  margin-top: 14px;
+}
+
+.sum-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  font-size: 14px;
+}
+
+.sum-row + .sum-row { border-top: 1px solid rgba(255,255,255,0.12); }
+.sum-row .lbl { opacity: 0.85; }
+.sum-row .val { font-weight: 700; }
+.sum-row.minus .val { color: #fca5a5; }
+
+.final-row {
+  margin-top: 10px;
+  padding: 13px 14px;
+  background: rgba(255,255,255,0.13);
+  border-radius: var(--r-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.final-row .lbl { font-size: 14px; font-weight: 700; }
+.final-row .val { font-size: 22px; font-weight: 800; }
+
+/* ══════════════════════════════════════
+   TRIP CARD (list)
+══════════════════════════════════════ */
+.trip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  box-shadow: var(--shadow-sm);
+}
+
+.trip-card:active { transform: scale(0.99); box-shadow: var(--shadow-md); }
+
+.trip-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.trip-date-lbl {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text1);
+}
+
+.trip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tag-blue { background: var(--primary-light); color: var(--primary-dark); }
+.tag-green { background: var(--accent-light); color: #065f46; }
+.tag-red { background: var(--red-light); color: var(--red); }
+.tag-amber { background: var(--amber-light); color: #92400e; }
+
+.trip-fins {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+.fin-box {
+  text-align: center;
+  background: var(--surface2);
+  border-radius: var(--r-sm);
+  padding: 7px 4px;
+}
+
+.fin-box.highlight {
+  background: var(--primary-light);
+  border: 1px solid #bae6fd;
+}
+
+.fin-v { font-size: 12px; font-weight: 800; color: var(--text1); }
+.fin-l { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* ══════════════════════════════════════
+   TABLE
+══════════════════════════════════════ */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { background: var(--surface2); padding: 10px 10px; text-align: right; font-size: 11px; font-weight: 700; color: var(--text3); border-bottom: 2px solid var(--border); white-space: nowrap; }
+tbody td { padding: 10px; border-bottom: 1px solid var(--border); color: var(--text2); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:active td { background: var(--primary-light); }
+
+/* ══════════════════════════════════════
+   CHART
+══════════════════════════════════════ */
+.chart-wrap { position: relative; height: 200px; }
+
+/* ══════════════════════════════════════
+   MODAL
+══════════════════════════════════════ */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 300;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.overlay.show { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  width: 100%;
+  max-width: 700px;
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: slideUp 0.28s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-drag {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 10px auto 0;
+}
+
+.modal-hd {
+  padding: 12px 16px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title { font-size: 15px; font-weight: 800; }
+
+.modal-close {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface2);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text2);
+}
+
+.modal-bd { padding: 16px; }
+
+/* ══════════════════════════════════════
+   EMPTY STATE
+══════════════════════════════════════ */
+.empty {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text3);
+}
+.empty .ico { font-size: 48px; margin-bottom: 10px; opacity: 0.4; }
+.empty h3 { font-size: 15px; font-weight: 700; color: var(--text2); margin-bottom: 5px; }
+.empty p { font-size: 13px; }
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+.toast-wrap {
+  position: fixed;
+  bottom: calc(var(--nav-h) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--text1);
+  color: white;
+  padding: 11px 18px;
+  border-radius: var(--r-lg);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  animation: toastIn 0.25s ease;
+  white-space: nowrap;
+}
+.toast.ok { background: #0369a1; }
+.toast.err { background: var(--red); }
+
+@keyframes toastIn {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ══════════════════════════════════════
+   PRODUCTS PAGE GRID
+══════════════════════════════════════ */
+.prod-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.prod-tile {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 10px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.prod-emoji { font-size: 30px; margin-bottom: 6px; }
+.prod-name { font-size: 13px; font-weight: 700; }
+.prod-count { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* number input — remove spinners */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+.highlight-total {
+  background: var(--primary-light);
+  border: 1.5px solid #bae6fd;
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.highlight-total .hl-lbl { font-size: 13px; font-weight: 600; color: var(--text2); }
+.highlight-total .hl-val { font-size: 16px; font-weight: 800; color: var(--primary-dark); }
+
+.filter-bar {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">🌿</div>
+    <span class="brand-name">فلاحي</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" onclick="exportData()" title="تصدير البيانات">📤</button>
+    <button class="topbar-btn" onclick="document.getElementById('importFile').click()" title="استيراد البيانات">📥</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+</header>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area" id="scrollArea">
+
+  <!-- ════ DASHBOARD ════ -->
+  <div class="page active" id="page-dash">
+    <div class="page-content">
+      <div class="stats-row" id="dashStats"></div>
+
+      <div class="sec-head">
+        <span class="sec-title">📈 الأرباح الشهرية</span>
+        <span style="font-size:12px;color:var(--text3)" id="chartYear"></span>
+      </div>
+      <div class="card">
+        <div class="card-bd" style="padding:12px 14px;">
+          <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">🥦 المنتجات</span>
+      </div>
+      <div class="card">
+        <div class="card-bd" style="padding:12px 14px;">
+          <div class="chart-wrap"><canvas id="productChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">🕐 آخر الرحلات</span>
+        <button class="btn btn-ghost btn-sm" onclick="goPage('trips')">عرض الكل</button>
+      </div>
+      <div id="recentTrips"></div>
+    </div>
+  </div>
+
+  <!-- ════ NEW TRIP ════ -->
+  <div class="page" id="page-trip">
+    <div class="page-content">
+
+      <div id="editBanner" style="display:none;align-items:center;gap:10px;background:var(--amber-light);border:1.5px solid var(--amber);border-radius:var(--r-md);padding:10px 14px;margin-bottom:14px;">
+        <span style="font-size:18px;">✏️</span>
+        <div style="flex:1;font-size:13px;font-weight:700;color:var(--text1);">أنت في وضع تعديل رحلة موجودة</div>
+        <button class="btn btn-ghost btn-sm" onclick="cancelEditTrip()">إلغاء</button>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="step-block">
+        <div class="step-head">
+          <div class="step-num">١</div>
+          <div>
+            <div class="step-title">تاريخ الرحلة والنقل</div>
+            <div class="step-sub">اختر التاريخ وأدخل تكلفة النقل</div>
+          </div>
+        </div>
+        <div class="step-body">
+          <div class="grid2">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">📅 التاريخ</label>
+              <input type="date" class="form-input" id="tripDate">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">🚐 النقل (دج)</label>
+              <input type="number" class="form-input" id="transportCost" placeholder="0" min="0" inputmode="numeric" oninput="calcTrip()">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:10px;margin-bottom:0">
+            <label class="form-label">📝 ملاحظات</label>
+            <input type="text" class="form-input" id="tripNotes" placeholder="اختياري...">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-block">
+        <div class="step-head">
+          <div class="step-num">٢</div>
+          <div>
+            <div class="step-title">المنتجات والمبيعات</div>
+            <div class="step-sub">أضف منتجاً أو أكثر مع عمليات البيع</div>
+          </div>
+        </div>
+        <div class="step-body">
+          <div id="productsContainer"></div>
+          <button class="btn btn-ghost btn-full" onclick="addProductBlock()" style="margin-top:4px;">
+            ➕ إضافة منتج آخر
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3 Summary -->
+      <div class="step-block">
+        <div class="step-head">
+          <div class="step-num">٣</div>
+          <div>
+            <div class="step-title">ملخص الرحلة</div>
+            <div class="step-sub">النتائج المالية النهائية</div>
+          </div>
+        </div>
+        <div class="step-body">
+          <div id="tripSummary"></div>
+          <div class="grid2" style="margin-top:14px;">
+            <button class="btn btn-ghost" onclick="resetTripForm()">🗑️ مسح</button>
+            <button class="btn btn-primary" id="saveTripBtn" onclick="saveTrip()">💾 حفظ الرحلة</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════ TRIPS LIST ════ -->
+  <div class="page" id="page-trips">
+    <div class="page-content">
+      <div class="filter-bar">
+        <div class="form-group" style="margin-bottom:10px">
+          <input type="text" class="form-input" id="searchTrips" placeholder="🔍 بحث عن منتج أو تاريخ..." oninput="renderTrips()">
+        </div>
+        <div class="grid2">
+          <div>
+            <label class="form-label">من</label>
+            <input type="date" class="form-input" id="filterFrom" onchange="renderTrips()">
+          </div>
+          <div>
+            <label class="form-label">إلى</label>
+            <input type="date" class="form-input" id="filterTo" onchange="renderTrips()">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportTripsExcel()">📊 Excel</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportTripsPDF()">📄 PDF</button>
+        <button class="btn btn-ghost btn-sm" style="margin-right:auto" onclick="clearFilters()">↩ مسح</button>
+      </div>
+      <div id="tripsContainer"></div>
+    </div>
+  </div>
+
+  <!-- ════ STATS ════ -->
+  <div class="page" id="page-stats">
+    <div class="page-content">
+
+      <div class="sec-head"><span class="sec-title">📅 تحديد المدى الزمني</span></div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-bd">
+          <div class="grid2">
+            <div>
+              <label class="form-label">من تاريخ</label>
+              <input type="date" class="form-input" id="statsFrom" onchange="renderStats()">
+            </div>
+            <div>
+              <label class="form-label">إلى تاريخ</label>
+              <input type="date" class="form-input" id="statsTo" onchange="renderStats()">
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:10px;width:100%;" onclick="clearStatsFilter()">↩ عرض كل الفترة</button>
+        </div>
+      </div>
+
+      <div class="stats-row" id="statsCards"></div>
+
+      <div class="sec-head">
+        <span class="sec-title">💰 الأرباح الشهرية</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="exportStatsExcel()">📊</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportStatsPDF()">📄</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-bd" style="padding:12px 14px;">
+          <div class="chart-wrap"><canvas id="statsChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="sec-head"><span class="sec-title">🥦 أداء المنتجات</span></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المنتج</th><th>رحلات</th><th>ن١</th><th>ن٢</th><th>المجموع</th><th>مرمي</th><th>⚖️ وزن ن١ (كغ)</th><th>⚖️ وزن ن٢ (كغ)</th><th>⚖️ وزن إجمالي (كغ)</th><th>إجمالي (دج)</th><th>صافي (دج)</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PRODUCTS ════ -->
+  <div class="page" id="page-products">
+    <div class="page-content">
+      <button class="btn btn-primary btn-full" onclick="showAddProduct()" style="margin-bottom:14px;">
+        ➕ إضافة منتج جديد
+      </button>
+      <div class="prod-grid" id="prodGrid"></div>
+    </div>
+  </div>
+
+</div><!-- /scroll-area -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" id="nav-dash" onclick="goPage('dash')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">الرئيسية</span>
+  </div>
+  <div class="nav-item" id="nav-trip" onclick="goPage('trip')">
+    <span class="nav-icon">🚛</span>
+    <span class="nav-label">رحلة جديدة</span>
+  </div>
+  <div class="nav-item" id="nav-trips" onclick="goPage('trips')">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">السجل</span>
+  </div>
+  <div class="nav-item" id="nav-stats" onclick="goPage('stats')">
+    <span class="nav-icon">📈</span>
+    <span class="nav-label">إحصائيات</span>
+  </div>
+  <div class="nav-item" id="nav-products" onclick="goPage('products')">
+    <span class="nav-icon">🥦</span>
+    <span class="nav-label">المنتجات</span>
+  </div>
+</nav>
+
+<!-- TRIP DETAIL MODAL -->
+<div class="overlay" id="tripModal">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-hd">
+      <span class="modal-title" id="modalTitle">تفاصيل الرحلة</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-ghost btn-sm" id="mEdit">✏️</button>
+        <button class="btn btn-ghost btn-sm" id="mExcel">📊</button>
+        <button class="btn btn-ghost btn-sm" id="mPdf">📄</button>
+        <button class="btn btn-danger btn-sm" id="mDelete">🗑️</button>
+        <button class="modal-close" onclick="closeModal('tripModal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-bd" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ADD PRODUCT MODAL -->
+<div class="overlay" id="addProdModal">
+  <div class="modal" style="border-radius:var(--r-xl);">
+    <div class="modal-drag"></div>
+    <div class="modal-hd">
+      <span class="modal-title">إضافة منتج</span>
+      <button class="modal-close" onclick="closeModal('addProdModal')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form-group">
+        <label class="form-label">اسم المنتج</label>
+        <input type="text" class="form-input" id="newProdName" placeholder="مثال: طماطم">
+      </div>
+      <div class="form-group">
+        <label class="form-label">الرمز 🔤</label>
+        <input type="text" class="form-input" id="newProdEmoji" placeholder="🍅" maxlength="2">
+      </div>
+      <div class="grid2" style="margin-top:12px;">
+        <button class="btn btn-ghost" onclick="closeModal('addProdModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveProd()">حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+window.addEventListener('error', function(e) {
+  console.error('Global error:', e.error || e.message);
+  const existing = document.getElementById('fatalErrorBox');
+  if (existing) return;
+  const box = document.createElement('div');
+  box.id = 'fatalErrorBox';
+  box.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;padding:24px;font-family:sans-serif;direction:rtl;overflow:auto;';
+  box.innerHTML = '<h2 style="color:#dc2626;margin-bottom:12px;">⚠️ حدث خطأ في التطبيق</h2>' +
+    '<p style="color:#475569;margin-bottom:16px;">' + (e.message || 'خطأ غير معروف') + '</p>' +
+    '<button onclick="location.reload()" style="background:#0ea5e9;color:#fff;border:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:700;">إعادة تحميل التطبيق</button>';
+  document.body.appendChild(box);
+});
+
+// ═══════════════════════════════════
+// DATA
+// ═══════════════════════════════════
+let D = {
+  trips: [],
+  products: [
+    {id:'tomato',name:'طماطم',emoji:'🍅'},
+    {id:'potato',name:'بطاطا',emoji:'🥔'},
+    {id:'pepper',name:'فليفلة',emoji:'🫑'},
+    {id:'eggplant',name:'باذنجان',emoji:'🍆'},
+    {id:'zucchini',name:'قرع',emoji:'🥒'},
+    {id:'onion',name:'بصل',emoji:'🧅'},
+    {id:'garlic',name:'ثوم',emoji:'🧄'},
+    {id:'carrot',name:'جزر',emoji:'🥕'},
+    {id:'watermelon',name:'بطيخ',emoji:'🍉'},
+    {id:'apple',name:'تفاح',emoji:'🍎'},
+    {id:'peach',name:'خوخ',emoji:'🍑'},
+    {id:'grape',name:'عنب',emoji:'🍇'},
+    {id:'lettuce',name:'خس',emoji:'🥬'},
+    {id:'pea',name:'بازلاء',emoji:'🫛'},
+    {id:'fig',name:'تين',emoji:'🫐'},
+  ]
+};
+
+function load() { try { const s = localStorage.getItem('fellahin2'); if(s) D = JSON.parse(s); } catch(e){} }
+function save() { localStorage.setItem('fellahin2', JSON.stringify(D)); }
+
+function exportData() {
+  const b = new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = `fellahin_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('تم تصدير البيانات ✓','ok');
+}
+
+function importData(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      D = JSON.parse(ev.target.result);
+      save(); renderAll();
+      toast('تم الاستيراد بنجاح ✓','ok');
+    } catch { toast('ملف غير صالح','err'); }
+  };
+  r.readAsText(f);
+  e.target.value='';
+}
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+let currentPage = 'dash';
+let charts = {};
+
+function goPage(name, skipInit) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name)?.classList.add('active');
+  document.getElementById('scrollArea').scrollTop = 0;
+  currentPage = name;
+  if(name==='dash') renderDash();
+  if(name==='trip' && !skipInit) initTrip();
+  if(name==='trips') renderTrips();
+  if(name==='stats') renderStats();
+  if(name==='products') renderProducts();
+}
+
+function renderAll() {
+  renderDash(); renderTrips(); renderStats(); renderProducts();
+}
+
+// ═══════════════════════════════════
+// TRIP FORM
+// ═══════════════════════════════════
+let pbCount = 0;
+let srCounters = {};
+let editingTripId = null;
+
+function initTrip() {
+  editingTripId = null;
+  pbCount = 0;
+  srCounters = {};
+  document.getElementById('productsContainer').innerHTML = '';
+  document.getElementById('tripDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('transportCost').value = '';
+  document.getElementById('tripNotes').value = '';
+  document.getElementById('tripSummary').innerHTML = '';
+  setTripFormMode();
+  addProductBlock();
+}
+
+function setTripFormMode() {
+  const banner = document.getElementById('editBanner');
+  const saveBtn = document.getElementById('saveTripBtn');
+  if(editingTripId) {
+    if(banner) banner.style.display = 'flex';
+    if(saveBtn) saveBtn.textContent = '💾 حفظ التعديلات';
+  } else {
+    if(banner) banner.style.display = 'none';
+    if(saveBtn) saveBtn.textContent = '💾 حفظ الرحلة';
+  }
+}
+
+function editTrip(id) {
+  const t = D.trips.find(x => x.id===id);
+  if(!t) return;
+
+  closeModal('tripModal');
+  editingTripId = id;
+  goPage('trip', true);
+  populateEditForm(t);
+  toast('عدّل ما تشاء ثم اضغط حفظ التعديلات','ok');
+}
+
+function populateEditForm(t) {
+  pbCount = 0;
+  srCounters = {};
+  document.getElementById('productsContainer').innerHTML = '';
+  document.getElementById('tripDate').value = t.date;
+  document.getElementById('transportCost').value = t.transport || '';
+  document.getElementById('tripNotes').value = t.notes || '';
+  document.getElementById('tripSummary').innerHTML = '';
+  setTripFormMode();
+
+  t.products.forEach(p => {
+    const pbId = ++pbCount;
+    const html = `
+    <div class="prod-block" id="pb_${pbId}">
+      <div class="prod-block-head">
+        <select class="form-select" id="ptype_${pbId}" style="flex:1;font-size:15px;font-weight:700;" onchange="calcTrip()">
+          ${prodOptions(p.productId)}
+        </select>
+        ${pbId>1?`<button class="btn btn-danger btn-sm" onclick="removePB(${pbId})" style="margin-right:8px;">✕</button>`:''}
+      </div>
+      <div class="grid2" style="margin-bottom:10px;">
+        <div>
+          <label class="form-label">📦 صناديق نوعية ١</label>
+          <input type="number" class="form-input" id="pboxes1_${pbId}" value="${p.boxes1||0}" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+        </div>
+        <div>
+          <label class="form-label">📦 صناديق نوعية ٢</label>
+          <input type="number" class="form-input" id="pboxes2_${pbId}" value="${p.boxes2||0}" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+        </div>
+        <div>
+          <label class="form-label">🗑️ صناديق مرمية</label>
+          <input type="number" class="form-input" id="pthrown_${pbId}" value="${p.thrown||0}" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+        </div>
+        <div style="background:var(--primary-light);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+          <div style="font-size:10px;color:var(--text2);font-weight:600;">إجمالي الصناديق</div>
+          <div style="font-size:20px;font-weight:800;color:var(--primary-dark);" id="ptotal_${pbId}">0</div>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px;">🏷️ عمليات البيع</div>
+      <div id="sales_${pbId}"></div>
+      <button class="btn btn-amber btn-sm" onclick="addSaleRow(${pbId})" style="margin-top:4px;width:100%;">
+        ➕ إضافة سعر بيع آخر
+      </button>
+    </div>`;
+    document.getElementById('productsContainer').insertAdjacentHTML('beforeend', html);
+
+    if(!srCounters[pbId]) srCounters[pbId] = 0;
+    (p.sales.length ? p.sales : [{units:'',weight:'',price:''}]).forEach(s => {
+      addSaleRow(pbId);
+      const sid = srCounters[pbId];
+      document.getElementById(`u_${pbId}_${sid}`).value = s.units||'';
+      document.getElementById(`w_${pbId}_${sid}`).value = s.weight||'';
+      document.getElementById(`p_${pbId}_${sid}`).value = s.price||'';
+      calcSR(pbId, sid);
+    });
+  });
+
+  calcTrip();
+}
+
+function prodOptions(sel='') {
+  return D.products.map(p =>
+    `<option value="${p.id}"${sel===p.id?' selected':''}>${p.emoji} ${p.name}</option>`
+  ).join('');
+}
+
+function addProductBlock() {
+  const id = ++pbCount;
+  const html = `
+  <div class="prod-block" id="pb_${id}">
+    <div class="prod-block-head">
+      <select class="form-select" id="ptype_${id}" style="flex:1;font-size:15px;font-weight:700;" onchange="calcTrip()">
+        ${prodOptions()}
+      </select>
+      ${id>1?`<button class="btn btn-danger btn-sm" onclick="removePB(${id})" style="margin-right:8px;">✕</button>`:''}
+    </div>
+    <div class="grid2" style="margin-bottom:10px;">
+      <div>
+        <label class="form-label">📦 صناديق نوعية ١</label>
+        <input type="number" class="form-input" id="pboxes1_${id}" placeholder="0" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+      </div>
+      <div>
+        <label class="form-label">📦 صناديق نوعية ٢</label>
+        <input type="number" class="form-input" id="pboxes2_${id}" placeholder="0" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+      </div>
+      <div>
+        <label class="form-label">🗑️ صناديق مرمية</label>
+        <input type="number" class="form-input" id="pthrown_${id}" placeholder="0" min="0" inputmode="numeric" oninput="calcTrip()" style="font-size:18px;font-weight:800;text-align:center;">
+      </div>
+      <div style="background:var(--primary-light);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+        <div style="font-size:10px;color:var(--text2);font-weight:600;">إجمالي الصناديق</div>
+        <div style="font-size:20px;font-weight:800;color:var(--primary-dark);" id="ptotal_${id}">0</div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px;">🏷️ عمليات البيع</div>
+    <div id="sales_${id}"></div>
+    <button class="btn btn-amber btn-sm" onclick="addSaleRow(${id})" style="margin-top:4px;width:100%;">
+      ➕ إضافة سعر بيع آخر
+    </button>
+  </div>`;
+  document.getElementById('productsContainer').insertAdjacentHTML('beforeend', html);
+  addSaleRow(id);
+}
+
+function removePB(id) {
+  document.getElementById('pb_'+id)?.remove();
+  calcTrip();
+}
+
+function addSaleRow(pbId) {
+  if(!srCounters[pbId]) srCounters[pbId] = 0;
+  const sid = ++srCounters[pbId];
+  const html = `
+  <div class="sale-row" id="sr_${pbId}_${sid}">
+    <div class="sale-row-grid">
+      <div>
+        <div class="sale-field-label">📦 الوحدات المباعة</div>
+        <input type="number" class="sale-input" id="u_${pbId}_${sid}" placeholder="6" min="0" inputmode="numeric" oninput="calcSR(${pbId},${sid})">
+      </div>
+      <div>
+        <div class="sale-field-label">⚖️ الوزن الإجمالي (كغ)</div>
+        <input type="number" class="sale-input" id="w_${pbId}_${sid}" placeholder="120" min="0" step="0.1" inputmode="decimal" oninput="calcSR(${pbId},${sid})">
+      </div>
+      <div>
+        <div class="sale-field-label">💵 السعر (دج/كغ)</div>
+        <input type="number" class="sale-input" id="p_${pbId}_${sid}" placeholder="80" min="0" inputmode="numeric" oninput="calcSR(${pbId},${sid})">
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 6px;text-align:center;">
+        <div class="sale-field-label" style="color:var(--text3);">⚖️ وزن الوحدة</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text2);" id="uwt_${pbId}_${sid}">—</div>
+        <div style="font-size:10px;color:var(--text3);">(للمعلومة فقط)</div>
+      </div>
+    </div>
+    <div class="sale-result-row">
+      <span class="sale-result-label">النتيجة = الوزن × السعر</span>
+      <span class="sale-result-val" id="res_${pbId}_${sid}">—</span>
+      ${sid>1?`<button class="btn btn-danger btn-sm" onclick="removeSR(${pbId},${sid})">✕</button>`:'<span></span>'}
+    </div>
+  </div>`;
+  document.getElementById('sales_'+pbId).insertAdjacentHTML('beforeend', html);
+}
+
+function removeSR(pbId, sid) {
+  document.getElementById(`sr_${pbId}_${sid}`)?.remove();
+  calcTrip();
+}
+
+function calcSR(pbId, sid) {
+  const u = parseFloat(document.getElementById(`u_${pbId}_${sid}`)?.value)||0;
+  const w = parseFloat(document.getElementById(`w_${pbId}_${sid}`)?.value)||0;
+  const p = parseFloat(document.getElementById(`p_${pbId}_${sid}`)?.value)||0;
+  // الحساب: وزن إجمالي × سعر (الوحدات لا تدخل في الحساب)
+  const res = w * p;
+  const el = document.getElementById(`res_${pbId}_${sid}`);
+  if(el) el.textContent = res>0 ? fdzd(res) : '—';
+  // وزن الوحدة = وزن إجمالي ÷ عدد الوحدات (للمعلومة فقط)
+  const uwtEl = document.getElementById(`uwt_${pbId}_${sid}`);
+  if(uwtEl) {
+    if(u>0 && w>0) {
+      const unitW = (w/u).toFixed(2);
+      uwtEl.textContent = unitW + ' كغ';
+    } else {
+      uwtEl.textContent = '—';
+    }
+  }
+  calcTrip();
+}
+
+function calcTrip() {
+  let totalGross = 0;
+  let prodSummaries = [];
+  const transport = parseFloat(document.getElementById('transportCost')?.value)||0;
+
+  document.querySelectorAll('.prod-block').forEach(block => {
+    const id = block.id.replace('pb_','');
+    const typeEl = document.getElementById('ptype_'+id);
+    if(!typeEl) return;
+    const productId = typeEl.value;
+    const prod = D.products.find(p => p.id===productId);
+    const boxes1 = parseInt(document.getElementById('pboxes1_'+id)?.value)||0;
+    const boxes2 = parseInt(document.getElementById('pboxes2_'+id)?.value)||0;
+    const totalBoxes = boxes1 + boxes2;
+    // تحديث عداد الإجمالي
+    const ptotalEl = document.getElementById('ptotal_'+id);
+    if(ptotalEl) ptotalEl.textContent = totalBoxes;
+    const thrown = parseInt(document.getElementById('pthrown_'+id)?.value)||0;
+    let prodGross = 0;
+    let sales = [];
+
+    block.querySelectorAll('[id^="sr_"]').forEach(row => {
+      const parts = row.id.split('_');
+      const sid = parts[2];
+      const u = parseFloat(document.getElementById(`u_${id}_${sid}`)?.value)||0;
+      const w = parseFloat(document.getElementById(`w_${id}_${sid}`)?.value)||0;
+      const p = parseFloat(document.getElementById(`p_${id}_${sid}`)?.value)||0;
+      const res = w*p; // الوزن × السعر فقط
+      if(w>0||p>0) { sales.push({u,w,p,res}); prodGross += res; }
+    });
+
+    prodSummaries.push({prod, boxes1, boxes2, totalBoxes, thrown, sales, gross: prodGross});
+    totalGross += prodGross;
+  });
+
+  const commission = totalGross * 0.10;
+  const afterCom = totalGross - commission;
+  const finalNet = afterCom - transport;
+
+  let html = '';
+  prodSummaries.forEach(ps => {
+    if(ps.gross > 0 || ps.sales.length) {
+      html += `<div style="margin-bottom:12px;">
+        <div style="font-weight:800;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${ps.prod?.emoji||'📦'} ${ps.prod?.name||'—'}
+          <span class="tag tag-blue">ن١: ${ps.boxes1}</span>
+          <span class="tag tag-blue">ن٢: ${ps.boxes2}</span>
+          <span class="tag tag-blue">المجموع: ${ps.totalBoxes}</span>
+          ${ps.thrown>0?`<span class="tag tag-red">${ps.thrown} مرمي</span>`:''}
+        </div>
+        ${ps.sales.map(s=>`
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;font-size:12px;margin-bottom:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px;">
+          <div><div style="color:var(--text3);font-size:10px;">الوحدات</div><b>${s.u||'—'}</b></div>
+          <div><div style="color:var(--text3);font-size:10px;">وزن إجمالي (كغ)</div><b>${s.w}</b></div>
+          <div><div style="color:var(--text3);font-size:10px;">سعر (دج/كغ)</div><b>${s.p}</b></div>
+          <div><div style="color:var(--text3);font-size:10px;">نتيجة</div><b style="color:var(--primary-dark)">${fdzd(s.res)}</b></div>
+        </div>`).join('')}
+        <div class="highlight-total">
+          <span class="hl-lbl">إجمالي ${ps.prod?.name}</span>
+          <span class="hl-val">${fdzd(ps.gross)}</span>
+        </div>
+      </div>`;
+    }
+  });
+
+  html += `
+  <div class="summary-box">
+    <div class="sum-row"><span class="lbl">💰 إجمالي المبيعات</span><span class="val">${fdzd(totalGross)}</span></div>
+    <div class="sum-row minus"><span class="lbl">📉 عمولة السوق (10%)</span><span class="val">- ${fdzd(commission)}</span></div>
+    <div class="sum-row"><span class="lbl">💵 بعد العمولة</span><span class="val">${fdzd(afterCom)}</span></div>
+    <div class="sum-row minus"><span class="lbl">🚐 تكلفة النقل</span><span class="val">- ${fdzd(transport)}</span></div>
+    <div class="final-row">
+      <span class="lbl">✅ الصافي النهائي</span>
+      <span class="val" style="color:${finalNet>=0?'#86efac':'#fca5a5'}">${fdzd(finalNet)}</span>
+    </div>
+  </div>`;
+
+  document.getElementById('tripSummary').innerHTML = html;
+}
+
+function saveTrip() {
+  const date = document.getElementById('tripDate').value;
+  if(!date) { toast('اختر تاريخ الرحلة','err'); return; }
+  const transport = parseFloat(document.getElementById('transportCost')?.value)||0;
+  const notes = document.getElementById('tripNotes')?.value||'';
+  let products = [];
+  let totalGross = 0;
+
+  document.querySelectorAll('.prod-block').forEach(block => {
+    const id = block.id.replace('pb_','');
+    const typeEl = document.getElementById('ptype_'+id);
+    if(!typeEl) return;
+    const productId = typeEl.value;
+    const boxes1 = parseInt(document.getElementById('pboxes1_'+id)?.value)||0;
+    const boxes2 = parseInt(document.getElementById('pboxes2_'+id)?.value)||0;
+    const totalBoxes = boxes1 + boxes2;
+    const thrown = parseInt(document.getElementById('pthrown_'+id)?.value)||0;
+    let sales = [], prodGross = 0;
+    block.querySelectorAll('[id^="sr_"]').forEach(row => {
+      const parts = row.id.split('_');
+      const sid = parts[2];
+      const u = parseFloat(document.getElementById(`u_${id}_${sid}`)?.value)||0;
+      const w = parseFloat(document.getElementById(`w_${id}_${sid}`)?.value)||0;
+      const p = parseFloat(document.getElementById(`p_${id}_${sid}`)?.value)||0;
+      const res = w*p; // وزن × سعر فقط
+      if(w>0 && p>0) { sales.push({units:u,weight:w,price:p,result:res}); prodGross+=res; }
+    });
+    if(totalBoxes>0||sales.length) {
+      products.push({productId, boxes1, boxes2, totalBoxes, thrown, sales, gross:prodGross});
+      totalGross += prodGross;
+    }
+  });
+
+  if(!products.length) { toast('أضف منتجاً واحداً على الأقل','err'); return; }
+
+  const commission = totalGross*0.10;
+  const afterCommission = totalGross-commission;
+  const finalNet = afterCommission-transport;
+
+  if(editingTripId) {
+    const idx = D.trips.findIndex(t => t.id===editingTripId);
+    if(idx !== -1) {
+      D.trips[idx] = {
+        ...D.trips[idx], date, notes, transport, products,
+        totalGross, commission, afterCommission, finalNet
+      };
+    }
+    editingTripId = null;
+    save();
+    toast('تم حفظ التعديلات ✓','ok');
+    goPage('trips');
+    return;
+  }
+
+  D.trips.unshift({
+    id: Date.now().toString(), date, notes, transport, products,
+    totalGross, commission, afterCommission, finalNet,
+    createdAt: new Date().toISOString()
+  });
+  save();
+  toast('تم حفظ الرحلة ✓','ok');
+  goPage('trips');
+}
+
+function resetTripForm() {
+  if(confirm('مسح جميع البيانات المدخلة؟')) initTrip();
+}
+
+function cancelEditTrip() {
+  if(confirm('إلغاء التعديل والبدء برحلة جديدة فارغة؟')) initTrip();
+}
+
+// ═══════════════════════════════════
+// RENDER TRIPS
+// ═══════════════════════════════════
+function renderTrips() {
+  const search = document.getElementById('searchTrips')?.value?.toLowerCase()||'';
+  const from = document.getElementById('filterFrom')?.value||'';
+  const to = document.getElementById('filterTo')?.value||'';
+
+  let trips = [...D.trips].sort((a,b) => b.date.localeCompare(a.date));
+  if(search) trips = trips.filter(t => {
+    const names = t.products.map(p => {
+      const pr = D.products.find(x => x.id===p.productId);
+      return pr?.name?.toLowerCase()||'';
+    }).join(' ');
+    return names.includes(search)||t.date.includes(search);
+  });
+  if(from) trips = trips.filter(t => t.date>=from);
+  if(to) trips = trips.filter(t => t.date<=to);
+
+  const c = document.getElementById('tripsContainer');
+  if(!trips.length) {
+    c.innerHTML = `<div class="empty"><div class="ico">🚛</div><h3>لا توجد رحلات</h3><p>ابدأ برحلة جديدة من القائمة أسفل</p></div>`;
+    return;
+  }
+
+  c.innerHTML = trips.map(t => {
+    const tags = t.products.map(p => {
+      const pr = D.products.find(x => x.id===p.productId);
+      return `<span class="tag tag-blue">${pr?.emoji||'📦'} ${pr?.name||p.productId}</span>`;
+    }).join('');
+
+    return `
+    <div class="trip-card" onclick="openTrip('${t.id}')">
+      <div class="trip-card-top">
+        <span class="trip-date-lbl">📅 ${fdate(t.date)}</span>
+        <span class="tag ${t.finalNet>=0?'tag-green':'tag-red'}">${t.finalNet>=0?'▲':'▼'} ${fdzd(t.finalNet)}</span>
+      </div>
+      <div class="trip-tags">${tags}</div>
+      <div class="trip-fins">
+        <div class="fin-box"><div class="fin-v">${fdzd(t.totalGross)}</div><div class="fin-l">الإجمالي</div></div>
+        <div class="fin-box"><div class="fin-v" style="color:var(--red)">-${fdzd(t.commission)}</div><div class="fin-l">العمولة</div></div>
+        <div class="fin-box"><div class="fin-v" style="color:var(--red)">-${fdzd(t.transport)}</div><div class="fin-l">النقل</div></div>
+        <div class="fin-box highlight"><div class="fin-v" style="color:var(--primary-dark)">${fdzd(t.finalNet)}</div><div class="fin-l">الصافي</div></div>
+      </div>
+      ${t.notes?`<div style="margin-top:8px;font-size:11px;color:var(--text3);">📝 ${t.notes}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function clearFilters() {
+  document.getElementById('searchTrips').value='';
+  document.getElementById('filterFrom').value='';
+  document.getElementById('filterTo').value='';
+  renderTrips();
+}
+
+function openTrip(id) {
+  const t = D.trips.find(x => x.id===id); if(!t) return;
+  document.getElementById('modalTitle').textContent = `📅 ${fdate(t.date)}`;
+  document.getElementById('mDelete').onclick = () => deleteTrip(id);
+  document.getElementById('mExcel').onclick = () => exportSingleExcel(t);
+  document.getElementById('mPdf').onclick = () => exportSinglePDF(t);
+  document.getElementById('mEdit').onclick = () => editTrip(id);
+
+  let html = '';
+  t.products.forEach(p => {
+    const prod = D.products.find(x => x.id===p.productId);
+    const b1 = p.boxes1||0; const b2 = p.boxes2||0;
+    const totB = p.totalBoxes||(b1+b2);
+    html += `<div style="margin-bottom:16px;">
+      <div style="font-weight:800;font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        ${prod?.emoji||'📦'} ${prod?.name||p.productId}
+        <span class="tag tag-blue">ن١: ${b1}</span>
+        <span class="tag tag-blue">ن٢: ${b2}</span>
+        <span class="tag tag-blue">المجموع: ${totB}</span>
+        ${p.thrown>0?`<span class="tag tag-red">${p.thrown} مرمي</span>`:''}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>الوحدات</th><th>وزن إجمالي (كغ)</th><th>وزن الوحدة</th><th>دج/كغ</th><th>النتيجة</th></tr></thead>
+          <tbody>${p.sales.map((s,i)=>{
+            const unitW = (s.units>0 && s.weight>0) ? (s.weight/s.units).toFixed(2)+' كغ' : '—';
+            return `<tr>
+              <td>${i+1}</td><td>${s.units||'—'}</td><td>${s.weight}</td>
+              <td style="color:var(--text3);font-size:12px;">${unitW}</td>
+              <td>${s.price}</td>
+              <td style="font-weight:800;color:var(--primary-dark)">${fdzd(s.result)}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+      <div class="highlight-total" style="margin-top:8px;">
+        <span class="hl-lbl">إجمالي ${prod?.name}</span>
+        <span class="hl-val">${fdzd(p.gross)}</span>
+      </div>
+    </div>`;
+  });
+
+  html += `
+  <div class="summary-box">
+    <div class="sum-row"><span class="lbl">💰 إجمالي المبيعات</span><span class="val">${fdzd(t.totalGross)}</span></div>
+    <div class="sum-row minus"><span class="lbl">📉 عمولة السوق (10%)</span><span class="val">- ${fdzd(t.commission)}</span></div>
+    <div class="sum-row"><span class="lbl">💵 بعد العمولة</span><span class="val">${fdzd(t.afterCommission)}</span></div>
+    <div class="sum-row minus"><span class="lbl">🚐 النقل</span><span class="val">- ${fdzd(t.transport)}</span></div>
+    <div class="final-row">
+      <span class="lbl">✅ الصافي النهائي</span>
+      <span class="val" style="color:${t.finalNet>=0?'#86efac':'#fca5a5'}">${fdzd(t.finalNet)}</span>
+    </div>
+  </div>
+  ${t.notes?`<div style="margin-top:12px;padding:10px 12px;background:var(--amber-light);border-radius:var(--r-md);font-size:13px;color:var(--text2);">📝 ${t.notes}</div>`:''}`;
+
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('tripModal').classList.add('show');
+}
+
+function deleteTrip(id) {
+  if(!confirm('حذف هذه الرحلة نهائياً؟')) return;
+  D.trips = D.trips.filter(t => t.id!==id);
+  save(); closeModal('tripModal'); renderTrips();
+  toast('تم الحذف','err');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ═══════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════
+function renderDash() {
+  const trips = D.trips;
+  const gross = trips.reduce((s,t)=>s+t.totalGross,0);
+  const net = trips.reduce((s,t)=>s+t.finalNet,0);
+  const comm = trips.reduce((s,t)=>s+t.commission,0);
+  const transp = trips.reduce((s,t)=>s+t.transport,0);
+
+  document.getElementById('dashStats').innerHTML = `
+  <div class="stat-card blue">
+    <div class="stat-icon">💰</div>
+    <div><div class="stat-val">${fdzd(gross)}</div><div class="stat-lbl">إجمالي المبيعات</div></div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div><div class="stat-val">${fdzd(net)}</div><div class="stat-lbl">صافي الأرباح</div></div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-icon">🚛</div>
+    <div><div class="stat-val">${trips.length}</div><div class="stat-lbl">عدد الرحلات</div></div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">📉</div>
+    <div><div class="stat-val">${fdzd(comm+transp)}</div><div class="stat-lbl">المصاريف</div></div>
+  </div>`;
+
+  document.getElementById('chartYear').textContent = new Date().getFullYear();
+
+  // monthly chart
+  const months=['ج','ف','م','أ','م','جن','جل','أ','س','أك','ن','د'];
+  const mdata = new Array(12).fill(0);
+  const yr = new Date().getFullYear();
+  trips.forEach(t => { const d=new Date(t.date); if(d.getFullYear()===yr) mdata[d.getMonth()]+=t.finalNet; });
+
+  if(charts.monthly) charts.monthly.destroy();
+  charts.monthly = new Chart(document.getElementById('monthlyChart').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:months,
+      datasets:[{data:mdata, backgroundColor:mdata.map(v=>v>=0?'rgba(14,165,233,0.7)':'rgba(239,68,68,0.6)'),
+        borderRadius:5, borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{callback:v=>v>999?Math.round(v/1000)+'k':v,font:{size:10}},grid:{color:'#f1f5f9'}},
+               x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+
+  // product chart
+  const pt={};
+  trips.forEach(t=>t.products.forEach(p=>{
+    const pr=D.products.find(x=>x.id===p.productId);
+    const nm=(pr?.emoji||'')+' '+(pr?.name||p.productId);
+    pt[nm]=(pt[nm]||0)+p.gross;
+  }));
+  const cols=['#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#84cc16'];
+  const pe=Object.entries(pt).sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+  if(charts.product) charts.product.destroy();
+  charts.product = new Chart(document.getElementById('productChart').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:pe.map(e=>e[0]),
+      datasets:[{data:pe.map(e=>e[1]),backgroundColor:cols,borderWidth:2,borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{family:'Cairo',size:10},boxWidth:10,padding:8}}}}
+  });
+
+  // recent trips
+  const recent=[...trips].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  if(!recent.length){
+    document.getElementById('recentTrips').innerHTML=`<div class="empty"><div class="ico">🚛</div><h3>لا توجد رحلات بعد</h3></div>`;
+    return;
+  }
+  document.getElementById('recentTrips').innerHTML = recent.map(t=>{
+    const prods=t.products.map(p=>{const pr=D.products.find(x=>x.id===p.productId);return pr?.emoji||'📦';}).join(' ');
+    return `<div class="trip-card" onclick="openTrip('${t.id}')">
+      <div class="trip-card-top">
+        <span style="font-size:13px;font-weight:700;">${fdate(t.date)}</span>
+        <span class="tag ${t.finalNet>=0?'tag-green':'tag-red'}">${fdzd(t.finalNet)}</span>
+      </div>
+      <div style="font-size:18px;">${prods}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// STATS
+// ═══════════════════════════════════
+function clearStatsFilter() {
+  document.getElementById('statsFrom').value = '';
+  document.getElementById('statsTo').value = '';
+  renderStats();
+}
+
+function renderStats() {
+  const from = document.getElementById('statsFrom')?.value || '';
+  const to   = document.getElementById('statsTo')?.value || '';
+
+  let trips = D.trips;
+  if(from) trips = trips.filter(t => t.date >= from);
+  if(to)   trips = trips.filter(t => t.date <= to);
+
+  const gross    = trips.reduce((s,t)=>s+t.totalGross,0);
+  const net      = trips.reduce((s,t)=>s+t.finalNet,0);
+  const boxes    = trips.reduce((s,t)=>s+t.products.reduce((ss,p)=>ss+p.totalBoxes,0),0);
+  const thrown   = trips.reduce((s,t)=>s+t.products.reduce((ss,p)=>ss+(p.thrown||0),0),0);
+  const commission = trips.reduce((s,t)=>s+(t.commission||0),0);
+  const transport   = trips.reduce((s,t)=>s+(t.transport||0),0);
+
+  const rangeLabel = (from || to)
+    ? `📅 ${from ? fdate(from) : 'البداية'} ← ${to ? fdate(to) : 'اليوم'}`
+    : '📅 كل الفترة';
+
+  document.getElementById('statsCards').innerHTML=`
+  <div class="stat-card blue"><div class="stat-icon">💰</div><div><div class="stat-val">${fdzd(gross)}</div><div class="stat-lbl">إجمالي المبيعات</div></div></div>
+  <div class="stat-card green"><div class="stat-icon">✅</div><div><div class="stat-val">${fdzd(net)}</div><div class="stat-lbl">صافي الدخل</div></div></div>
+  <div class="stat-card purple"><div class="stat-icon">🚐</div><div><div class="stat-val">${fdzd(transport)}</div><div class="stat-lbl">مصاريف النقل</div></div></div>
+  <div class="stat-card amber"><div class="stat-icon">📉</div><div><div class="stat-val">${fdzd(commission)}</div><div class="stat-lbl">عمولة السوق</div></div></div>
+  <div class="stat-card cyan"><div class="stat-icon">📦</div><div><div class="stat-val">${boxes}</div><div class="stat-lbl">صناديق</div></div></div>
+  <div class="stat-card red"><div class="stat-icon">🗑️</div><div><div class="stat-val">${thrown}</div><div class="stat-lbl">مرمية</div></div></div>`;
+
+  // عرض المدى الزمني المحدد فوق الجدول إن وجد
+  let rangeBadgeEl = document.getElementById('statsRangeBadge');
+  if(!rangeBadgeEl) {
+    rangeBadgeEl = document.createElement('div');
+    rangeBadgeEl.id = 'statsRangeBadge';
+    rangeBadgeEl.style.cssText = 'margin-bottom:10px;font-size:12px;font-weight:700;color:var(--primary-dark);background:var(--primary-light);display:inline-block;padding:6px 14px;border-radius:20px;';
+    document.getElementById('statsCards').insertAdjacentElement('beforebegin', rangeBadgeEl);
+  }
+  rangeBadgeEl.textContent = rangeLabel;
+
+  const months=['ج','ف','م','أ','م','جن','جل','أ','س','أك','ن','د'];
+  const mnet=new Array(12).fill(0);
+  const yr=new Date().getFullYear();
+  trips.forEach(t=>{const d=new Date(t.date);if(d.getFullYear()===yr)mnet[d.getMonth()]+=t.finalNet;});
+
+  if(charts.stats) charts.stats.destroy();
+  charts.stats=new Chart(document.getElementById('statsChart').getContext('2d'),{
+    type:'line',
+    data:{labels:months,datasets:[{label:'الأرباح',data:mnet,borderColor:'#0ea5e9',
+      backgroundColor:'rgba(14,165,233,0.1)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#0ea5e9'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{callback:v=>v>999?Math.round(v/1000)+'k':v,font:{size:10}}},x:{ticks:{font:{size:10}}}}}
+  });
+
+  const ps = buildProductStats(trips);
+
+  document.getElementById('statsBody').innerHTML=Object.entries(ps).map(([id,s])=>{
+    const pr=D.products.find(p=>p.id===id);
+    const w1  = s.weight1.toFixed(1);
+    const w2  = s.weight2.toFixed(1);
+    const wt  = s.weightTotal.toFixed(1);
+    const avgBox = s.boxes>0 ? (s.weightTotal/s.boxes).toFixed(1) : '—';
+    return `<tr>
+      <td><b>${pr?.emoji||'📦'} ${pr?.name||id}</b></td>
+      <td>${s.trips}</td>
+      <td>${s.boxes1}</td>
+      <td>${s.boxes2}</td>
+      <td>${s.boxes}</td>
+      <td><span class="tag tag-red">${s.thrown}</span></td>
+      <td style="color:var(--primary-dark);font-weight:700">${w1} كغ</td>
+      <td style="color:var(--primary-dark);font-weight:700">${w2} كغ</td>
+      <td style="color:var(--accent);font-weight:800">${wt} كغ
+        <div style="font-size:10px;color:var(--text3);font-weight:400">≈ ${avgBox} كغ/صندوق</div>
+      </td>
+      <td style="font-weight:700">${fdzd(s.gross)}</td>
+      <td style="font-weight:800;color:var(--primary-dark)">${fdzd(s.net)}</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:30px">لا توجد بيانات في هذه الفترة</td></tr>`;
+}
+
+// ═══════════════════════════════════
+// PRODUCTS
+// ═══════════════════════════════════
+function renderProducts() {
+  document.getElementById('prodGrid').innerHTML=D.products.map(p=>`
+  <div class="prod-tile">
+    <div class="prod-emoji">${p.emoji}</div>
+    <div class="prod-name">${p.name}</div>
+    <div class="prod-count">${D.trips.filter(t=>t.products.some(x=>x.productId===p.id)).length} رحلة</div>
+    <button class="btn btn-danger btn-sm" style="margin-top:8px;width:100%;font-size:11px" onclick="deleteProd('${p.id}')">حذف</button>
+  </div>`).join('');
+}
+
+function showAddProduct() { document.getElementById('addProdModal').classList.add('show'); }
+function closeAddProduct() { closeModal('addProdModal'); }
+
+function saveProd() {
+  const name=document.getElementById('newProdName').value.trim();
+  const emoji=document.getElementById('newProdEmoji').value.trim()||'🌿';
+  if(!name){ toast('أدخل اسم المنتج','err'); return; }
+  D.products.push({id:name+'_'+Date.now(),name,emoji});
+  save(); closeModal('addProdModal'); renderProducts();
+  document.getElementById('newProdName').value='';
+  document.getElementById('newProdEmoji').value='';
+  toast('تم إضافة المنتج ✓','ok');
+}
+
+function deleteProd(id) {
+  if(D.trips.some(t=>t.products.some(p=>p.productId===id))){ toast('مستخدم في الرحلات','err'); return; }
+  if(!confirm('حذف هذا المنتج؟')) return;
+  D.products=D.products.filter(p=>p.id!==id);
+  save(); renderProducts(); toast('تم الحذف','err');
+}
+
+// ═══════════════════════════════════
+// EXCEL / PDF
+// ═══════════════════════════════════
+function exportTripsExcel() {
+  const wb=XLSX.utils.book_new();
+  const rows=[['التاريخ','المنتجات','ن١','ن٢','المجموع','مرمي','الإجمالي','العمولة','النقل','الصافي','ملاحظات']];
+  D.trips.forEach(t=>{
+    const prods=t.products.map(p=>{const pr=D.products.find(x=>x.id===p.productId);return pr?.name||p.productId;}).join('، ');
+    const b1=t.products.reduce((s,p)=>s+(p.boxes1||0),0);
+    const b2=t.products.reduce((s,p)=>s+(p.boxes2||0),0);
+    const bt=t.products.reduce((s,p)=>s+(p.totalBoxes||0),0);
+    const thr=t.products.reduce((s,p)=>s+(p.thrown||0),0);
+    rows.push([t.date,prods,b1,b2,bt,thr,t.totalGross,t.commission,t.transport,t.finalNet,t.notes]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'الرحلات');
+  XLSX.writeFile(wb,`fellahin_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('تم تصدير Excel ✓','ok');
+}
+
+function exportTripsPDF() {
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape'});
+  doc.text('Fellahin - Trips Report',14,14);
+  const rows=D.trips.map(t=>{
+    const prods=t.products.map(p=>{const pr=D.products.find(x=>x.id===p.productId);return pr?.name||p.productId;}).join(', ');
+    return[t.date,prods,Math.round(t.totalGross),Math.round(t.commission),Math.round(t.transport),Math.round(t.finalNet)];
+  });
+  doc.autoTable({head:[['Date','Products','Total','Commission','Transport','Net']],body:rows,startY:20,headStyles:{fillColor:[14,165,233]}});
+  doc.save(`fellahin_${new Date().toISOString().slice(0,10)}.pdf`);
+  toast('تم تصدير PDF ✓','ok');
+}
+
+function getFilteredStatsTrips() {
+  const from = document.getElementById('statsFrom')?.value || '';
+  const to   = document.getElementById('statsTo')?.value || '';
+  let trips = D.trips;
+  if(from) trips = trips.filter(t => t.date >= from);
+  if(to)   trips = trips.filter(t => t.date <= to);
+  return trips;
+}
+
+function buildProductStats(trips) {
+  const ps={};
+  trips.forEach(t=>t.products.forEach(p=>{
+    if(!ps[p.productId]) ps[p.productId]={trips:0,boxes1:0,boxes2:0,boxes:0,thrown:0,gross:0,net:0,weight1:0,weight2:0,weightTotal:0};
+    ps[p.productId].trips++;
+    const b1 = p.boxes1||0;
+    const b2 = p.boxes2||0;
+    const bt = p.totalBoxes||(b1+b2);
+    ps[p.productId].boxes1 += b1;
+    ps[p.productId].boxes2 += b2;
+    ps[p.productId].boxes  += bt;
+    ps[p.productId].thrown += (p.thrown||0);
+    ps[p.productId].gross  += p.gross;
+    const ratio = t.totalGross>0 ? p.gross/t.totalGross : 0;
+    ps[p.productId].net    += t.finalNet*ratio;
+    const totalW = (p.sales||[]).reduce((s,x)=>s+(x.weight||0), 0);
+    ps[p.productId].weightTotal += totalW;
+    if(bt > 0) {
+      ps[p.productId].weight1 += totalW * (b1 / bt);
+      ps[p.productId].weight2 += totalW * (b2 / bt);
+    } else {
+      ps[p.productId].weight1 += totalW;
+    }
+  }));
+  return ps;
+}
+
+function exportStatsExcel() {
+  const trips = getFilteredStatsTrips();
+  const wb=XLSX.utils.book_new();
+
+  const rows=[['التاريخ','الإجمالي','العمولة','النقل','الصافي']];
+  trips.forEach(t=>rows.push([t.date,t.totalGross,t.commission,t.transport,t.finalNet]));
+  rows.push([]);
+  rows.push(['المجموع',
+    trips.reduce((s,t)=>s+t.totalGross,0),
+    trips.reduce((s,t)=>s+(t.commission||0),0),
+    trips.reduce((s,t)=>s+(t.transport||0),0),
+    trips.reduce((s,t)=>s+t.finalNet,0)
+  ]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'الإحصائيات');
+
+  const ps = buildProductStats(trips);
+  const rows2=[['المنتج','رحلات','ن١','ن٢','المجموع','مرمي','وزن ن١ (كغ)','وزن ن٢ (كغ)','وزن إجمالي (كغ)','متوسط كغ/صندوق','إجمالي (دج)','صافي (دج)']];
+  Object.entries(ps).forEach(([id,s])=>{
+    const pr=D.products.find(p=>p.id===id);
+    const avgBox = s.boxes>0 ? (s.weightTotal/s.boxes).toFixed(1) : 0;
+    rows2.push([pr?.name||id, s.trips, s.boxes1, s.boxes2, s.boxes, s.thrown,
+      s.weight1.toFixed(1), s.weight2.toFixed(1), s.weightTotal.toFixed(1), avgBox,
+      Math.round(s.gross), Math.round(s.net)]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows2),'المنتجات');
+  XLSX.writeFile(wb,`fellahin_stats_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('تم تصدير Excel ✓','ok');
+}
+
+function exportStatsPDF() {
+  const trips = getFilteredStatsTrips();
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.text('Fellahin - Statistics',14,14);
+
+  const totalGross = trips.reduce((s,t)=>s+t.totalGross,0);
+  const totalNet = trips.reduce((s,t)=>s+t.finalNet,0);
+  const totalCommission = trips.reduce((s,t)=>s+(t.commission||0),0);
+  const totalTransport = trips.reduce((s,t)=>s+(t.transport||0),0);
+
+  doc.autoTable({
+    head:[['Total Sales','Commission','Transport','Net Profit']],
+    body:[[Math.round(totalGross),Math.round(totalCommission),Math.round(totalTransport),Math.round(totalNet)]],
+    startY:20,
+    headStyles:{fillColor:[139,92,246]}
+  });
+
+  const ps = buildProductStats(trips);
+  const rows=Object.entries(ps).map(([id,s])=>{
+    const pr=D.products.find(p=>p.id===id);
+    return[pr?.name||id, s.trips, s.boxes, s.thrown, s.weightTotal.toFixed(1), Math.round(s.gross)];
+  });
+  doc.autoTable({
+    head:[['Product','Trips','Boxes','Thrown','Weight (kg)','Total Sales']],
+    body:rows,
+    startY: doc.lastAutoTable.finalY + 10,
+    headStyles:{fillColor:[14,165,233]}
+  });
+  doc.save(`fellahin_stats_${new Date().toISOString().slice(0,10)}.pdf`);
+  toast('تم تصدير PDF ✓','ok');
+}
+
+function exportSingleExcel(t) {
+  const wb=XLSX.utils.book_new();
+  const rows=[['المنتج','الوحدات','وزن إجمالي (كغ)','وزن الوحدة (كغ)','دج/كغ','النتيجة']];
+  t.products.forEach(p=>{
+    const pr=D.products.find(x=>x.id===p.productId);
+    p.sales.forEach(s=>{
+      const uw=s.units>0&&s.weight>0?(s.weight/s.units).toFixed(2):'—';
+      rows.push([pr?.name||p.productId,s.units,s.weight,uw,s.price,s.result]);
+    });
+  });
+  rows.push([],[' الإجمالي','','','','',t.totalGross],['عمولة 10%','','','','','-'+t.commission],['النقل','','','','','-'+t.transport],['الصافي','','','','',t.finalNet]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),`رحلة ${t.date}`);
+  XLSX.writeFile(wb,`trip_${t.date}.xlsx`);
+  toast('تم التصدير ✓','ok');
+}
+
+function exportSinglePDF(t) {
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.text('Trip: '+t.date,14,14);
+  let y=22;
+  t.products.forEach(p=>{
+    const pr=D.products.find(x=>x.id===p.productId);
+    doc.setFontSize(11);doc.text(pr?.name||p.productId,14,y);y+=6;
+    doc.autoTable({head:[['Units','Weight','Price','Result']],body:p.sales.map(s=>[s.units,s.weight,s.price,Math.round(s.result)]),startY:y,styles:{fontSize:9},headStyles:{fillColor:[14,165,233]}});
+    y=doc.lastAutoTable.finalY+8;
+  });
+  doc.autoTable({head:[['','']],body:[['Total',Math.round(t.totalGross)],['Commission','-'+Math.round(t.commission)],['Transport','-'+Math.round(t.transport)],['Net Profit',Math.round(t.finalNet)]],startY:y,styles:{fontSize:10,fontStyle:'bold'},headStyles:{fillColor:[14,165,233]}});
+  doc.save(`trip_${t.date}.pdf`);
+  toast('تم التصدير PDF ✓','ok');
+}
+
+// ═══════════════════════════════════
+// UTILS
+// ═══════════════════════════════════
+function fdzd(n) {
+  if(isNaN(n)) return '0 دج';
+  return Math.round(n).toLocaleString('ar-DZ')+' دج';
+}
+
+function fdate(s) {
+  if(!s) return '';
+  try { return new Date(s).toLocaleDateString('ar-DZ',{weekday:'short',year:'numeric',month:'short',day:'numeric'}); }
+  catch { return s; }
+}
+
+function toast(msg, type='') {
+  const w=document.getElementById('toastWrap');
+  const el=document.createElement('div');
+  el.className='toast '+(type==='ok'?'ok':type==='err'?'err':'');
+  el.innerHTML=(type==='ok'?'✓':type==='err'?'✕':'ℹ')+' '+msg;
+  w.appendChild(el);
+  setTimeout(()=>el.remove(), 2800);
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+load();
+renderDash();
+initTrip();
+
+// ═══════════════════════════════════
+// PWA — register real service worker, auto-update on new version
+// ═══════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        console.log('فلاحي PWA ✓', reg.scope);
+        // Check for an updated SW periodically / on load
+        reg.update();
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'activated') {
+              // New version took over — reload once to get fresh HTML/JS
+              location.reload();
+            }
+          });
+        });
+      })
+      .catch(err => console.log('SW error:', err));
+
+    // If a different SW becomes active later (e.g. after update), reload once
+    let refreshed = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshed) return;
+      refreshed = true;
+      location.reload();
+    });
+  });
+}
+</script>
+</body>
+</html>
